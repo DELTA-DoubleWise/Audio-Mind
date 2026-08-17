@@ -43,6 +43,39 @@ python -m audio_agent.examples.demo_run \
 
 Pass several files for multi-audio tasks such as speaker verification: `--audio first.wav second.wav`.
 
+### SURE harness mode (DeepSeek planner + linked model units)
+
+The agent can also run aligned with the [SURE harness](https://github.com/PigeonDan1/sure/tree/harness-tui-agent):
+a DeepSeek planner plus five task-typed tools (SD / VAD / SA-ASR / ASR / TTS),
+each served by a harness deployment unit resolved via symlink — no model
+downloads in this repo.
+
+```bash
+./link_sure_harness.sh /path/to/sure-harness   # link the harness model root
+python -m audio_agent.harness.doctor           # per-category readiness
+export DEEPSEEK_API_KEY="sk-..."
+python -m audio_agent.examples.demo_run_sure --audio a.wav --question "Who says what?"
+```
+
+See [docs/SURE_HARNESS.md](./docs/SURE_HARNESS.md) for the category → unit
+mapping (SA-ASR defaults to `OpenMOSS-Team__MOSS-Transcribe-Diarize`) and env
+overrides.
+
+### DeepSeek Harness (dsh) plugin
+
+The same five tools (plus optionally the whole agent) mount into
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) through its
+`@deepseek-ai/dsh-mcp-client` plugin seam, appearing to the model as
+`mcp__audio_mind__<tool>`:
+
+```bash
+export AUDIO_MIND_ROOT=$PWD
+dsh web --patch "$AUDIO_MIND_ROOT/audio_agent/integrations/dsh/audio-mind.cordis.yml"
+```
+
+See [docs/DSH_PLUGIN.md](./docs/DSH_PLUGIN.md) for the overlay, env-scrubbing
+notes, and timeouts.
+
 ## Extending the framework
 
 **Add a new tool.** Tools are MCP servers under `audio_agent/tools/catalog/<tool>/`. The recommended path is the **Harness-First Agent Workflow** in [`tool_preparation/`](./tool_preparation/README.md): point an agent at that guide with a `TOOL_INPUT` spec, and it selects a backend, builds an isolated environment, validates import/load/infer/contract, and generates the wrapper. For manual setup, copy `audio_agent/tools/catalog/_template/` and adapt `server.py` / `config.yaml` / `setup.sh`.

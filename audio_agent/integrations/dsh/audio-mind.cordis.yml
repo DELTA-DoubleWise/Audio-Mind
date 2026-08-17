@@ -1,0 +1,74 @@
+# DeepSeek Harness (dsh) patch overlay: mount Audio-Mind as an MCP tool plugin.
+#
+# dsh's plugin architecture consumes external capabilities through
+# '@deepseek-ai/dsh-mcp-client' — one Cordis row per stdio MCP server. This row
+# spawns Audio-Mind's aggregate server (audio_agent/integrations/dsh/mcp_server.py),
+# and the model sees the tools as:
+#   mcp__audio_mind__sd, mcp__audio_mind__vad, mcp__audio_mind__sa_asr,
+#   mcp__audio_mind__asr, mcp__audio_mind__tts, mcp__audio_mind__healthcheck
+#
+# Required environment on the dsh side:
+#   AUDIO_MIND_ROOT   absolute path to this repo (with .venv created)
+#   SURE_MODELS_DIR   (or any resolver root; models/sure symlink also works
+#                      because cwd is AUDIO_MIND_ROOT)
+#
+# dsh scrubs credential-shaped ambient env vars and all DSH_* before spawning
+# the child, so anything the server needs beyond that MUST be listed in
+# config.env below.
+#
+# Load it:
+#   dsh web --patch "$AUDIO_MIND_ROOT/audio_agent/integrations/dsh/audio-mind.cordis.yml"
+#   (--patch goes AFTER the 'web' subcommand; verify with: dsh web --dump-config)
+# Persist it by appending this same '- insert:' object into
+#   $DSH_HOME/profiles/web/cordis.patch.yml   (one profile)   or
+#   $DSH_HOME/cordis.patch.yml                (all profiles; outranks per-profile)
+#
+# Pinned against deepseek-harness 99f6f02 (developer preview — expect breaking
+# changes; re-verify the config schema when updating dsh).
+
+- insert:
+    - id: mcp-audio-mind
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: audio_mind
+        transport: stdio
+        command: !!js (process.env.AUDIO_MIND_ROOT ?? '.') + '/.venv/bin/python'
+        args: ['-m', 'audio_agent.integrations.dsh.mcp_server']
+        cwd: !!js process.env.AUDIO_MIND_ROOT ?? process.cwd()
+        # Unit spawn on first call may load model weights; the dsh default
+        # (60s) is too tight for cold starts.
+        toolCallTimeoutMs: 300000
+        env:
+          # SURE harness model resolution (survive dsh's env scrub explicitly).
+          SURE_MODELS_DIR: !!js process.env.SURE_MODELS_DIR ?? ''
+          SURE_MODEL_ROOT: !!js process.env.SURE_MODEL_ROOT ?? ''
+          LEGACY_SURE_EVAL_ROOT: !!js process.env.LEGACY_SURE_EVAL_ROOT ?? ''
+          SURE_HARNESS_ROOT: !!js process.env.SURE_HARNESS_ROOT ?? ''
+          # Per-category unit overrides (empty string = unset for the resolver).
+          SURE_SD_MODEL: !!js process.env.SURE_SD_MODEL ?? ''
+          SURE_VAD_MODEL: !!js process.env.SURE_VAD_MODEL ?? ''
+          SURE_SA_ASR_MODEL: !!js process.env.SURE_SA_ASR_MODEL ?? ''
+          SURE_ASR_MODEL: !!js process.env.SURE_ASR_MODEL ?? ''
+          SURE_TTS_MODEL: !!js process.env.SURE_TTS_MODEL ?? ''
+          SURE_HARNESS_DEVICE: !!js process.env.SURE_HARNESS_DEVICE ?? ''
+
+# Optional variant: also expose the FULL Audio-Mind agent as one tool
+# (mcp__audio_mind__ask_audio_agent). Replace the row above with this one —
+# it needs the planner/frontend API keys, which dsh's scrub removes unless
+# passed explicitly here:
+#
+# - insert:
+#     - id: mcp-audio-mind
+#       name: '@deepseek-ai/dsh-mcp-client'
+#       config:
+#         serverName: audio_mind
+#         transport: stdio
+#         command: !!js (process.env.AUDIO_MIND_ROOT ?? '.') + '/.venv/bin/python'
+#         args: ['-m', 'audio_agent.integrations.dsh.mcp_server', '--with-agent']
+#         cwd: !!js process.env.AUDIO_MIND_ROOT ?? process.cwd()
+#         toolCallTimeoutMs: 600000
+#         env:
+#           DEEPSEEK_API_KEY: !!js process.env.DEEPSEEK_API_KEY ?? ''
+#           DASHSCOPE_API_KEY: !!js process.env.DASHSCOPE_API_KEY ?? ''
+#           SURE_MODELS_DIR: !!js process.env.SURE_MODELS_DIR ?? ''
+#           LEGACY_SURE_EVAL_ROOT: !!js process.env.LEGACY_SURE_EVAL_ROOT ?? ''

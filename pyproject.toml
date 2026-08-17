@@ -37,6 +37,7 @@ dev = [
     "black>=24.0.0",
     "ruff>=0.1.0",
     "mypy>=1.0.0",
+    "pytest>=8.0.0",
 ]
 download = [
     "huggingface_hub>=0.20.0",
@@ -45,6 +46,9 @@ download = [
 [project.scripts]
 audio-agent-demo = "audio_agent.examples.demo_run:main"
 audio-agent-download-models = "audio_agent.utils.model_downloader:main"
+audio-agent-sure-demo = "audio_agent.examples.demo_run_sure:main"
+audio-agent-harness-doctor = "audio_agent.harness.doctor:main"
+audio-agent-dsh-mcp = "audio_agent.integrations.dsh.mcp_server:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
