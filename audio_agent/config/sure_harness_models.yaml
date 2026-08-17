@@ -1,0 +1,36 @@
+# Task-category -> SURE harness deployment unit mapping.
+#
+# Each category is served by one onboarded unit under the harness model root
+# (sure/models/<Model__Name>/, resolved via SURE_MODELS_DIR /
+# LEGACY_SURE_EVAL_ROOT / SURE_HARNESS_ROOT / models/sure symlink — see
+# audio_agent/harness/resolver.py).
+#
+# Per-category env overrides (take precedence over this file):
+#   SURE_SD_MODEL, SURE_VAD_MODEL, SURE_SA_ASR_MODEL, SURE_ASR_MODEL, SURE_TTS_MODEL
+# Global device override: SURE_HARNESS_DEVICE (default below per category).
+#
+# A category with model: null is skipped at registration until a unit is
+# onboarded (/sure_onboard) and named here or via its env override.
+
+categories:
+  sd:
+    # Multi-speaker diarization. Onboard e.g. a DiariZen / pyannote unit, then
+    # set the unit name here (or export SURE_SD_MODEL).
+    model: null
+    device: cpu
+  vad:
+    # Voice activity detection. Onboard e.g. a Silero-VAD / FireRedVAD unit.
+    model: null
+    device: cpu
+  sa_asr:
+    # Speaker-attributed ASR — MOSS Transcribe+Diarize per team decision.
+    model: OpenMOSS-Team__MOSS-Transcribe-Diarize
+    device: cpu
+  asr:
+    # Static readiness "ready" in the harness sandbox (CPU-verified).
+    model: nvidia__parakeet-rnnt-1.1b
+    device: cpu
+  tts:
+    # CPU-verified with CUDA hidden (see sure/compat/README.md).
+    model: rednote-hilab__dots.tts-base
+    device: cpu

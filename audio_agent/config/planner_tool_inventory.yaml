@@ -1124,3 +1124,112 @@ tools:
   tags:
   - mcp
   - omni_captioner
+- name: sure_vad
+  server: sure_vad
+  category: temporal_segmentation
+  description:
+    function: Voice activity detection via the linked SURE harness unit. Returns speech regions as start/end segments.
+    recommended_use:
+    - locating speech regions before ASR/SD on long or sparse recordings
+    - measuring total speech duration
+    not_recommended_use:
+    - singing/music boundary decisions without cross-checking
+  input_schema:
+    type: object
+    properties:
+      audio_path:
+        type: string
+        description: Path to the audio file.
+    required:
+    - audio_path
+  tags:
+  - mcp
+  - sure_harness
+- name: sure_sd
+  server: sure_sd
+  category: speech_and_speaker_processing
+  description:
+    function: Multi-speaker diarization via the linked SURE harness unit. Returns start/end/speaker segments plus a speaker count.
+    recommended_use:
+    - counting speakers
+    - mapping who speaks when
+    not_recommended_use:
+    - heavily overlapped or crowd audio without cross-checking
+  input_schema:
+    type: object
+    properties:
+      audio_path:
+        type: string
+        description: Path to the audio file.
+    required:
+    - audio_path
+  tags:
+  - mcp
+  - sure_harness
+- name: sure_sa_asr
+  server: sure_sa_asr
+  category: speech_and_speaker_processing
+  description:
+    function: Speaker-attributed ASR (MOSS Transcribe+Diarize) via the linked SURE harness unit. Joint transcription and speaker attribution in one pass, returning start/end/speaker/text segments.
+    recommended_use:
+    - multi-speaker transcripts where speaker labels matter
+    - conversation and meeting audio
+    not_recommended_use:
+    - single-speaker clean speech where plain ASR suffices
+  input_schema:
+    type: object
+    properties:
+      audio_path:
+        type: string
+        description: Path to the audio file.
+    required:
+    - audio_path
+  tags:
+  - mcp
+  - sure_harness
+- name: sure_asr
+  server: sure_asr
+  category: speech_and_speaker_processing
+  description:
+    function: Automatic speech recognition via the linked SURE harness unit. Returns the transcript text.
+    recommended_use:
+    - content-only transcription of clean speech
+    not_recommended_use:
+    - speaker attribution (use sure_sa_asr or sure_sd)
+  input_schema:
+    type: object
+    properties:
+      audio_path:
+        type: string
+        description: Path to the audio file.
+      language:
+        type: string
+        description: Optional language hint.
+    required:
+    - audio_path
+  tags:
+  - mcp
+  - sure_harness
+- name: sure_tts
+  server: sure_tts
+  category: audio_derivation
+  description:
+    function: Text-to-speech synthesis via the linked SURE harness unit. Renders text to an audio file and returns its path.
+    recommended_use:
+    - generating reference or comparison audio from text
+    not_recommended_use:
+    - treating synthesized audio as evidence about the input audio
+  input_schema:
+    type: object
+    properties:
+      text:
+        type: string
+        description: Text to synthesize.
+      output_path:
+        type: string
+        description: Optional output wav path.
+    required:
+    - text
+  tags:
+  - mcp
+  - sure_harness

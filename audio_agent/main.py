@@ -386,11 +386,51 @@ def create_openai_planner(
         planner = create_openai_planner(model="qwen3.5-plus")
     """
     from audio_agent.planner.openai_compatible_planner import OpenAICompatiblePlanner
-    
+
     return OpenAICompatiblePlanner(
         model=model,
         api_key=api_key,
         base_url=base_url,
         enable_thinking=enable_thinking,
+        **kwargs,
+    )
+
+
+def create_deepseek_planner(
+    model: str = "deepseek-chat",
+    api_key: str | None = None,
+    base_url: str = "https://api.deepseek.com/v1",
+    **kwargs,
+) -> "OpenAICompatiblePlanner":
+    """
+    Create a DeepSeek-backed planner (harness-aligned default).
+
+    DeepSeek's API is OpenAI-compatible with native function calling on
+    deepseek-chat, which the tool loop requires. The frontend (LALM) stays a
+    separate audio-capable model — DeepSeek only plans.
+
+    Args:
+        model: DeepSeek model name ("deepseek-chat"; "deepseek-reasoner" does
+            not support function calling and will not work as the planner).
+        api_key: API key. If None, reads from DEEPSEEK_API_KEY.
+        base_url: DeepSeek API base URL.
+        **kwargs: Additional arguments passed to OpenAICompatiblePlanner.
+
+    Returns:
+        Configured OpenAICompatiblePlanner instance
+
+    Example:
+        import os
+        os.environ["DEEPSEEK_API_KEY"] = "sk-xxx"
+        planner = create_deepseek_planner()
+    """
+    from audio_agent.planner.openai_compatible_planner import OpenAICompatiblePlanner
+
+    return OpenAICompatiblePlanner(
+        model=model,
+        api_key=api_key,
+        base_url=base_url,
+        api_key_env="DEEPSEEK_API_KEY",
+        enable_thinking=False,
         **kwargs,
     )
